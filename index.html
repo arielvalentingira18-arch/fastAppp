@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Control de Stock y Deudores</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            transition: max-width 0.3s ease;
+        }
+
+        .container.wide {
+            max-width: 1100px;
+        }
+
+        h2 {
+            margin-bottom: 24px;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            background-color: #f1f5f9;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 211, 0.1);
+        }
+
+        /* Contenedor especial para prefijo de moneda S/ */
+        .input-icon-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon-wrapper span {
+            position: absolute;
+            left: 16px;
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .input-icon-wrapper input {
+            padding-left: 45px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .link-action {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .link-action span {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- DASHBOARD --- */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard-layout {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            background: none;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            font-size: 15px;
+            width: auto;
+            border-radius: 6px;
+        }
+
+        .tab-btn:hover {
+            background: #e2e8f0;
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .header-dashboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .btn-logout {
+            background-color: #ef4444;
+            width: auto;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-logout:hover {
+            background-color: #dc2626;
+        }
+
+        /* --- TABLAS --- */
+        .table-container {
+            overflow-x: auto;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            max-height: 500px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        /* Colores dinámicos para los deudores */
+        .badge-pend {
+            background-color: #fee2e2;
+            color: #ef4444;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .badge-pag {
+            background-color: #d1fae5;
+            color: #10b981;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="appContainer">
+        
+        <!-- VISTA: LOGIN -->
+        <div id="view-login">
+            <h2>Iniciar Sesión</h2>
+            <div class="form-group">
+                <label>Usuario</label>
+                <input type="text" id="login-user" placeholder="Tu usuario">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="login-pass" placeholder="••••••••">
+            </div>
+            <button id="btn-login" onclick="login()">Ingresar</button>
+            <div class="link-action">
+                ¿No tienes cuenta? <span onclick="switchView('view-register')">Regístrate aquí</span>
+            </div>
+        </div>
+
+        <!-- VISTA: REGISTRO -->
+        <div id="view-register" class="hidden">
+            <h2>Crear Cuenta</h2>
+            <div class="form-group">
+                <label>Elige un Usuario</label>
+                <input type="text" id="reg-user" placeholder="Ej. juanito12">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="reg-pass" placeholder="••••••••">
+            </div>
+            <button id="btn-register" onclick="registrar()">Registrar e Ir al Login</button>
+            <div class="link-action">
+                ¿Ya tienes cuenta? <span onclick="switchView('view-login')">Inicia sesión</span>
+            </div>
+        </div>
+
+        <!-- VISTA: DASHBOARD PRINCIPAL -->
+        <div id="view-dashboard" class="hidden">
+            <div class="header-dashboard">
+                <div>
+                    <span style="color: var(--text-muted); font-size: 14px;">Operando como:</span>
+                    <strong id="session-username" style="color: var(--primary); display: block; font-size: 18px;">-</strong>
+                </div>
+                <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+            </div>
+
+            <div class="nav-tabs">
+                <button class="tab-btn active" id="tab-stock" onclick="switchTab('Stock')">Inventario / Stock</button>
+                <button class="tab-btn" id="tab-deudores" onclick="switchTab('Deudores')">Control Deudores</button>
+            </div>
+
+            <div class="dashboard-layout">
+                <!-- Panel del Formulario Dinámico -->
+                <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 id="form-title" style="margin-bottom: 16px; font-size: 16px;">Añadir Artículo a Stock</h3>
+                    <form id="crud-form" onsubmit="guardarRegistro(event)">
+                        <div id="dynamic-fields">
+                            <!-- Los inputs se auto-generan aquí -->
+                        </div>
+                        <button type="submit" id="btn-submit-form" style="margin-top: 10px;">Guardar Registro</button>
+                    </form>
+                </div>
+
+                <!-- Panel de Visualización de la Tabla -->
+                <div>
+                    <h3 style="margin-bottom: 16px; font-size: 16px;">Tus Datos Guardados</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead id="table-head">
+                                <!-- Encabezados dinámicos -->
+                            </thead>
+                            <tbody id="table-body">
+                                <!-- Filas de la hoja de cálculo -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SECCIÓN LÓGICA JAVASCRIPT -->
+    <script>
+        // URL DE TU SCRIPT DE GOOGLE APPS
+        const BACKAPP_URL = "https://script.google.com/macros/s/AKfycbwhhRTK_1hvV31ZTqHGpkPElbgmBnCARmgOEw9tXQVCceL1LPw5sQCOc7o3TPz5NO3MGw/exec";
+        
+        let usuarioActivo = "";
+        let pestanaActiva = "Stock";
+
+        // Mapeo de columnas correspondientes de tus Google Sheets
+        const estructuras = {
+            Stock: ["Usuario", "Producto", "Cantidad", "Precio"],
+            Deudores: ["Usuario", "Cliente", "Monto", "Estado"]
+        };
+
+        function switchView(viewId) {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-register').classList.add('hidden');
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('wide');
+
+            document.getElementById(viewId).classList.remove('hidden');
+            if(viewId === 'view-dashboard') {
+                document.getElementById('appContainer').classList.add('wide');
+            }
+        }
+
+        function switchTab(tabName) {
+            pestanaActiva = tabName;
+            
+            document.getElementById('tab-stock').classList.remove('active');
+            document.getElementById('tab-deudores').classList.remove('active');
+            
+            if(tabName === 'Stock') {
+                document.getElementById('tab-stock').classList.add('active');
+            } else {
+                document.getElementById('tab-deudores').classList.add('active');
+            }
+
+            document.getElementById('form-title').innerText = tabName === 'Stock' ? 'Añadir Artículo a Stock' : 'Registrar Nuevo Deudor';
+            
+            generarFormularioDinamico();
+            cargarDatosTabla();
+        }
+
+        // --- AUTENTICACIÓN ---
+        function login() {
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            const btn = document.getElementById('btn-login');
+
+            if(!u || !p) {
+                alert("Introduce usuario y contraseña.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Iniciando sesión...";
+
+            const callbackName = "procesarLogin_" + Date.now();
+            const script = document.createElement('script');
+            script.src = `${BACKAPP_URL}?action=obtener_datos&sheet=Usuarios&callback=${callbackName}`;
+            script.id = "jsonp-login-script";
+            
+            const timeoutId = setTimeout(() => {
+                alert("La base de datos de Google no responde. Revisa que tu Web App esté bien publicada.");
+                btn.disabled = false;
+                btn.innerText = "Ingresar";
+                if(document.getElementById("jsonp-login-script")) script.remove();
+            }, 8000);
+
+            window[callbackName] = function(response) {
+                clearTimeout(timeoutId);
+                script.remove();
+                delete window[callbackName];
+                
+                btn.disabled = false;
+                btn.innerText = "Ingresar";
+
+                if(response && response.status === "success") {
+                    const userFound = response.data.find(row => {
+                        const userSheet = row.Usuario || row.usuario || "";
+                        const passSheet = row.Contraseña || row.contraseña || row.Password || row.password || "";
+                        return String(userSheet).trim().toLowerCase() === u.toLowerCase() && String(passSheet).trim() === p;
+                    });
+
+                    if(userFound) {
+                        usuarioActivo = u;
+                        document.getElementById('session-username').innerText = u;
+                        switchView('view-dashboard');
+                        switchTab('Stock');
+                    } else {
+                        alert("Usuario o contraseña incorrectos.");
+                    }
+                } else {
+                    alert("Error al conectar con la hoja de Usuarios.");
+                }
+            };
+
+            script.onerror = function() {
+                clearTimeout(timeoutId);
+                script.remove();
+                alert("Error de conexión con el servidor.");
+                btn.disabled = false;
+                btn.innerText = "Ingresar";
+            };
+
+            document.body.appendChild(script);
+        }
+
+        function registrar() {
+            const u = document.getElementById('reg-user').value.trim();
+            const p = document.getElementById('reg-pass').value.trim();
+            const btn = document.getElementById('btn-register');
+            
+            if(!u || !p) return alert("Completa todos los campos");
+
+            btn.disabled = true;
+            btn.innerText = "Registrando...";
+
+            fetch(BACKAPP_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "registrar_usuario",
+                    payload: { username: u, password: p }
+                })
+            }).then(() => {
+                alert("¡Usuario registrado con éxito! Ya puedes iniciar sesión.");
+                btn.disabled = false;
+                btn.innerText = "Registrar e Ir al Login";
+                switchView('view-login');
+            }).catch(err => {
+                alert("Error al registrar: " + err);
+                btn.disabled = false;
+                btn.innerText = "Registrar e Ir al Login";
+            });
+        }
+
+        function logout() {
+            usuarioActivo = "";
+            document.getElementById('login-user').value = "";
+            document.getElementById('login-pass').value = "";
+            switchView('view-login');
+        }
+
+        // --- CONSTRUCTOR DE FORMULARIOS DINÁMICOS ---
+        function generarFormularioDinamico() {
+            const container = document.getElementById('dynamic-fields');
+            container.innerHTML = "";
+            
+            estructuras[pestanaActiva].forEach(campo => {
+                if(campo === "Usuario") return;
+                
+                const div = document.createElement('div');
+                div.className = "form-group";
+                
+                if (pestanaActiva === "Deudores" && campo === "Estado") {
+                    // Dropdown estricto para Deudores
+                    div.innerHTML = `
+                        <label>${campo}</label>
+                        <select id="field-estado" required>
+                            <option value="" disabled selected>Selecciona estado</option>
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Pagada">Pagada</option>
+                        </select>
+                    `;
+                } else if (pestanaActiva === "Deudores" && campo === "Monto") {
+                    // Input de Monto con prefijo S/ 
+                    div.innerHTML = `
+                        <label>${campo}</label>
+                        <div class="input-icon-wrapper">
+                            <span>S/</span>
+                            <input type="number" step="0.01" id="field-monto" required placeholder="0.00">
+                        </div>
+                    `;
+                } else if (pestanaActiva === "Stock" && campo === "Precio") {
+                    // Input de Precio con prefijo S/ para Stock
+                    div.innerHTML = `
+                        <label>${campo}</label>
+                        <div class="input-icon-wrapper">
+                            <span>S/</span>
+                            <input type="number" step="0.01" id="field-precio" required placeholder="0.00">
+                        </div>
+                    `;
+                } else if (pestanaActiva === "Stock" && campo === "Cantidad") {
+                    // Input de tipo número para Cantidad de Stock
+                    div.innerHTML = `
+                        <label>${campo}</label>
+                        <input type="number" id="field-cantidad" required placeholder="0">
+                    `;
+                } else {
+                    // Inputs normales de texto (ej. Producto o Cliente)
+                    div.innerHTML = `
+                        <label>${campo}</label>
+                        <input type="text" id="field-${campo.toLowerCase()}" required placeholder="Ingresar ${campo.toLowerCase()}">
+                    `;
+                }
+                
+                container.appendChild(div);
+            });
+        }
+
+        // --- ENVIAR DATOS A GOOGLE SHEETS ---
+        function guardarRegistro(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-form');
+            
+            const datosFila = {};
+            estructuras[pestanaActiva].forEach(campo => {
+                if (campo === "Usuario") {
+                    datosFila["Usuario"] = usuarioActivo;
+                } else {
+                    const inputElement = document.getElementById(`field-${campo.toLowerCase()}`);
+                    let valor = inputElement ? inputElement.value.trim() : "";
+                    
+                    // Formatear monedas antes de enviar a Google Sheets
+                    if (campo === "Monto" || campo === "Precio") {
+                        valor = "S/ " + parseFloat(valor || 0).toFixed(2);
+                    }
+                    
+                    datosFila[campo] = valor;
+                }
+            });
+
+            btn.disabled = true;
+            btn.innerText = "Guardando...";
+
+            fetch(BACKAPP_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "guardar_registro",
+                    payload: { 
+                        sheet: pestanaActiva, 
+                        data: datosFila,
+                        orden: estructuras[pestanaActiva]
+                    }
+                })
+            }).then(() => {
+                alert("¡Registro guardado!");
+                document.getElementById('crud-form').reset();
+                btn.disabled = false;
+                btn.innerText = "Guardar Registro";
+                setTimeout(cargarDatosTabla, 1000); 
+            }).catch(err => {
+                alert("Error al enviar los datos: " + err);
+                btn.disabled = false;
+                btn.innerText = "Guardar Registro";
+            });
+        }
+
+        // --- DIBUJAR TABLAS DINÁMICAMENTE ---
+        function cargarDatosTabla() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: #64748b;">Cargando tabla...</td></tr>`;
+
+            const callbackName = "dibujarTabla_" + Date.now();
+            const script = document.createElement('script');
+            script.src = `${BACKAPP_URL}?action=obtener_datos&sheet=${pestanaActiva}&user=${encodeURIComponent(usuarioActivo)}&callback=${callbackName}`;
+            
+            script.onerror = function() {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: #ef4444;">Error al cargar datos. Comprueba la conexión de red.</td></tr>`;
+                script.remove();
+            };
+
+            document.body.appendChild(script);
+
+            window[callbackName] = function(response) {
+                script.remove();
+                delete window[callbackName];
+                
+                const thead = document.getElementById('table-head');
+                thead.innerHTML = "";
+                tbody.innerHTML = "";
+
+                if(!response || response.status !== "success" || response.data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: #64748b;">No hay registros bajo tu usuario.</td></tr>`;
+                    return;
+                }
+
+                const columnas = estructuras[pestanaActiva];
+                let headHTML = "<tr>";
+                columnas.forEach(col => headHTML += `<th>${col}</th>`);
+                headHTML += "</tr>";
+                thead.innerHTML = headHTML;
+
+                response.data.forEach(fila => {
+                    let rowHTML = "<tr>";
+                    columnas.forEach(col => {
+                        let valorCelda = fila[col] !== undefined ? fila[col] : fila[col.toLowerCase()];
+                        if (valorCelda === undefined) {
+                            const claveEncontrada = Object.keys(fila).find(k => k.toLowerCase() === col.toLowerCase());
+                            valorCelda = claveEncontrada ? fila[claveEncontrada] : "";
+                        }
+                        
+                        // Diseñar las etiquetas dinámicas para Deudores
+                        if (col === "Estado" && pestanaActiva === "Deudores") {
+                            if (String(valorCelda).toLowerCase() === "pendiente") {
+                                valorCelda = `<span class="badge-pend">Pendiente</span>`;
+                            } else if (String(valorCelda).toLowerCase() === "pagada") {
+                                valorCelda = `<span class="badge-pag">Pagada</span>`;
+                            }
+                        }
+                        
+                        rowHTML += `<td>${valorCelda}</td>`;
+                    });
+                    rowHTML += "</tr>";
+                    tbody.innerHTML += rowHTML;
+                });
+            };
+        }
+    </script>
+</body>
+</html>
